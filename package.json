@@ -48,7 +48,7 @@
 		"prepublishOnly": "cross-env FORCE_COLOR=1 npm-run-all -l -s build -p lint:* test test:unit"
 	},
 	"peerDependencies": {
-		"hono": "^4.13.9",
+		"hono": "^5.0.1",
 		"vite": "^8.3.0"
 	},
 	"dependencies": {
@@ -69,7 +69,7 @@
 		"@playwright/test": "^1.63.0",
 		"@types/node": "^26.6.4",
 		"cross-env": "^10.1.0",
-		"hono": "^4.13.12",
+		"hono": "^5.0.1",
 		"husky": "^9.1.7",
 		"npm-run-all2": "^9.0.3",
 		"oxfmt": "^0.71.0",
