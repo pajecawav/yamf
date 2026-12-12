@@ -6,8 +6,6 @@ export default defineConfig({
 		// Islands are imported after the first page loads. Don't invalidate
 		// in-flight module requests when Vite encounters one for the first time.
 		noDiscovery: true,
-		exclude: ["@pajecawav/yamf"],
-		include: ["hono/jsx", "hono/jsx/jsx-dev-runtime"],
 	},
 	plugins: [
 		yamf({

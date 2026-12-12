@@ -45,9 +45,18 @@ const yamf = (options?: YamfOptions): PluginOption[] => {
 					noExternal: true,
 				},
 				optimizeDeps: {
+					// Islands are loaded via manifest URLs, outside the client entry's
+					// static import graph. Scan them before the first hydration.
+					...(config.optimizeDeps?.entries === undefined && {
+						entries: ["./src/client/index.ts", "./src/**/*.island.{js,jsx,ts,tsx}"],
+					}),
+					// The island loader's dynamic import is rewritten by a Vite transform.
+					exclude: ["@pajecawav/yamf"],
 					include: [
 						"hono",
+						"hono/jsx",
 						"hono/jsx/dom/client",
+						"hono/jsx/jsx-dev-runtime",
 						"hono/jsx/jsx-runtime",
 						"devalue",
 						"ufo",

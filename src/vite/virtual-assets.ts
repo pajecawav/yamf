@@ -20,7 +20,7 @@ export const virtualAssets = (): Plugin => {
 			}
 
 			return js`
-import clientAssets from "./src/client?assets=client";
+import clientAssets from "./src/client/index.ts?assets=client";
 
 export { clientAssets };
 `.trim();

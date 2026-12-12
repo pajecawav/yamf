@@ -2,10 +2,6 @@ import yamf from "@pajecawav/yamf/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-	optimizeDeps: {
-		// TODO: is this needed?
-		exclude: ["@pajecawav/yamf"],
-	},
 	plugins: [
 		yamf({
 			nitro: {
