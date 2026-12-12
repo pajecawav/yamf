@@ -46,7 +46,11 @@ const callSync = (
 	code: string,
 	id: string,
 ): TransformResult | undefined =>
-	handler.call(ctx as never, code, id) as TransformResult | undefined;
+	handler.call(ctx as never, code, id, {
+		moduleType: id.endsWith(".tsx") ? "tsx" : "js",
+		rawId: id,
+		attributes: {},
+	}) as TransformResult | undefined;
 
 const readCode = (result: TransformResult | undefined, original: string): string => {
 	if (result === undefined) {

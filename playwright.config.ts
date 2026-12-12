@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const PORT = 4321;
+const PORT = process.env.TEST_PORT ?? "4321";
 const URL = `http://localhost:${PORT}`;
 
 // NB: the long-running server must bypass the pnpm wrapper — pnpm 12.6.0 broke

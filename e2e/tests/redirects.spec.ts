@@ -13,6 +13,6 @@ test.describe("redirects", () => {
 		await page.goto("/redirect");
 		await page.waitForURL("/");
 		expect(page.url()).toMatch("/");
-		await expect(page.getByTestId("url")).toContainText("URL: http://localhost:4321");
+		await expect(page.getByTestId("url")).toHaveText(`URL: ${page.url()}`);
 	});
 });
