@@ -1,7 +1,7 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { Fragment, type Child } from "hono/jsx";
 import { renderToReadableStream } from "hono/jsx/streaming";
-import { Hono } from "hono/tiny";
+import { HtmlEscapedCallbackPhase, resolveCallback } from "hono/utils/html";
 import type { EventHandlerResponse, H3Event } from "nitro/h3";
 import { HTTPError, HTTPResponse, withServerTiming } from "nitro/h3";
 import { useSeoMeta } from "unhead";
@@ -33,7 +33,7 @@ export type PageRenderer<P = unknown, Q = unknown> = (
 		params: P;
 		query: Q;
 	},
-) => HTTPResponse | Child | Promise<Child | HTTPResponse>;
+) => Response | HTTPResponse | Child | Promise<Child | Response | HTTPResponse>;
 
 export interface PageCacheOptions {
 	maxAge: number;
@@ -157,10 +157,6 @@ export const definePage = <P = unknown, Q = unknown>(
 	options: DefinePageOptions<P, Q>,
 ): PageHandler => {
 	return async (event, { assets, head: headInit, nonce }) => {
-		if (options.cache !== undefined) {
-			event.res.headers.set("cache-control", cacheControlValue(options.cache));
-		}
-
 		const params = await validateWithSchema(
 			options.params,
 			event.context.params,
@@ -189,7 +185,7 @@ export const definePage = <P = unknown, Q = unknown>(
 
 		const content = await options.render(event, { head, seoHead, params, query });
 
-		if (content instanceof HTTPResponse) {
+		if (content instanceof Response || content instanceof HTTPResponse) {
 			return content;
 		}
 
@@ -208,30 +204,47 @@ export const definePage = <P = unknown, Q = unknown>(
 			</SSRContext>
 		);
 
-		const responseInit = {
-			headers: {
-				"Content-Type": "text/html; charset=utf-8",
-			},
+		const htmlResponse = (body: string | ReadableStream<Uint8Array>) => {
+			const status = event.res.status ?? 200;
+			const headers = new Headers({ "content-type": "text/html; charset=utf-8" });
+			const prepared = event.res.headers;
+			if (
+				options.cache !== undefined &&
+				status === 200 &&
+				!prepared.has("cache-control") &&
+				!prepared.has("set-cookie")
+			) {
+				headers.set("cache-control", cacheControlValue(options.cache));
+			}
+
+			// H3 drops bodies for HEAD and bodyless statuses. Cancel the stream
+			// ourselves in those cases so it doesn't sit unread behind the response.
+			if (
+				body instanceof ReadableStream &&
+				(event.req.method === "HEAD" || status < 200 || [204, 205, 304].includes(status))
+			) {
+				void body.cancel().catch(() => undefined);
+				return new HTTPResponse(null, { headers });
+			}
+
+			return new HTTPResponse(body, { headers });
 		};
 
 		if (!options.stream) {
-			// TODO: figure out how expensive this is
-			return new Hono()
-				.get("/", async c =>
-					withServerTiming(event, "#render", async () => {
-						const response = await c.html(<App />);
-
-						let html = await response.text();
-
-						html = transformHtmlTemplate(
-							head,
-							templateWithPayload.replace("<!--ssr-outlet-->", html ?? ""),
-						);
-
-						return new Response(html, responseInit);
-					}),
-				)
-				.request("/");
+			return withServerTiming(event, "#render", async () => {
+				const html = await resolveCallback(
+					<App />,
+					HtmlEscapedCallbackPhase.Stringify,
+					false,
+					{},
+				);
+				return htmlResponse(
+					transformHtmlTemplate(
+						head,
+						templateWithPayload.replace("<!--ssr-outlet-->", () => html),
+					),
+				);
+			});
 		}
 
 		// Hono closes the stream on a render error unless onError rethrows.
@@ -286,6 +299,6 @@ export const definePage = <P = unknown, Q = unknown>(
 			throw error;
 		}
 
-		return new Response(stream, responseInit);
+		return htmlResponse(stream);
 	};
 };

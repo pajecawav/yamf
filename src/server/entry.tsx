@@ -3,6 +3,7 @@ import {
 	EventHandler,
 	H3Event,
 	HTTPError,
+	HTTPResponse,
 	writeEarlyHints,
 	type EventHandlerRequest,
 	type EventHandlerWithFetch,
@@ -70,6 +71,13 @@ export const defineServerEntry = (options?: DefineServerEntryOptions): ServerEnt
 			throw new HTTPError("Not found", { status: 404 });
 		}
 
+		if (event.req.method !== "GET" && event.req.method !== "HEAD") {
+			return new HTTPResponse(null, {
+				status: 405,
+				headers: { allow: "GET, HEAD" },
+			});
+		}
+
 		const { handler, serverAssets } = route.data;
 		event.context.params = route.params;
 
@@ -103,7 +111,7 @@ export const defineServerEntry = (options?: DefineServerEntryOptions): ServerEnt
 		try {
 			return await rootHandler(event);
 		} catch (error) {
-			const httpError = error instanceof HTTPError ? error : new HTTPError({ cause: error });
+			const httpError = HTTPError.isError(error) ? error : new HTTPError({ cause: error });
 
 			return errorHandler(httpError, event);
 		}

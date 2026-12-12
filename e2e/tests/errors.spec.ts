@@ -37,6 +37,12 @@ test.describe("error handling", () => {
 		expect(await response.text()).toMatch(/^yamf/);
 	});
 
+	test("uses the custom handler when buffered JSX fails", async ({ request }) => {
+		const response = await request.get("/throw?component");
+		expect(response.status()).toBe(500);
+		expect(await response.text()).toMatch(/^yamf/);
+	});
+
 	test("returns 404 for unknown route", async ({ request }) => {
 		const response = await request.get("/nonexistent");
 		expect(response.status()).toBe(404);
