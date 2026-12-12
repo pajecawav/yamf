@@ -1,26 +1,30 @@
-import { useReducer } from "hono/jsx";
+import { useState } from "hono/jsx";
 import useSWR from "swr";
+import { SampleResult } from "~/components/SampleResult";
+import { fetchSample } from "~/samples";
 
-interface SwrDemo {
-	fallbackData?: unknown;
-}
-
-export const SwrDemo = ({ fallbackData }: SwrDemo) => {
-	const [id, increment] = useReducer((state: number) => state + 1, 1);
-
-	const query = useSWR(
-		["user", id],
-		async () => {
-			const res = await fetch(`https://jsonplaceholder.typicode.com/users/${id}`);
-			return res.json();
-		},
-		{ fallbackData, revalidateOnFocus: false, keepPreviousData: true },
-	);
+export const SwrDemo = () => {
+	const [id, setId] = useState(1);
+	const query = useSWR(["sample", id], () => fetchSample(id), {
+		revalidateOnFocus: false,
+		keepPreviousData: true,
+	});
 
 	return (
-		<div>
-			<button onClick={increment}>id: {id}</button>
-			<pre>{query.data ? JSON.stringify(query.data, null, 2) : "loading..."}</pre>
-		</div>
+		<>
+			<div class="demo-toolbar">
+				<span>
+					Selected sample: <strong>{id}</strong>
+				</span>
+				<button type="button" class="button" onClick={() => setId(id === 1 ? 2 : 1)}>
+					Switch sample
+				</button>
+			</div>
+			<SampleResult
+				data={query.data}
+				loading={query.isValidating || !query.data}
+				error={Boolean(query.error)}
+			/>
+		</>
 	);
 };

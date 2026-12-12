@@ -3,10 +3,9 @@ import { defineServerEntry } from "@pajecawav/yamf/server";
 export default defineServerEntry({
 	head: () => {
 		return {
-			titleTemplate: "%s | playground",
+			titleTemplate: "%s | yamf Playground",
 			seo: {
-				title: "testtest",
-				description: "hello world",
+				description: "Try streaming SSR, hydrated islands and file-based routes in yamf.",
 			},
 		};
 	},

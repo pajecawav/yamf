@@ -5,21 +5,42 @@ export const WouterDemo = () => {
 	const [searchParams, setSearchParams] = useSearchParams();
 
 	const q = searchParams.get("q") ?? "";
-	const v = searchParams.get("v") ?? 0;
+	const v = searchParams.get("v") ?? "";
 
 	const onChange = (e: Event) => {
 		const target = e.target as HTMLInputElement;
 
 		setSearchParams(prev => {
-			prev.set(target.name, target.value);
-			return prev;
+			const next = new URLSearchParams(prev);
+			if (target.value) {
+				next.set(target.name, target.value);
+			} else {
+				next.delete(target.name);
+			}
+			return next;
 		});
 	};
 
 	return (
-		<div>
-			<input name="q" type="text" value={q} onChange={onChange} />
-			<input name="v" type="number" value={v} onChange={onChange} />
+		<div class="form-grid">
+			<label>
+				Search{" "}
+				<input name="q" type="text" value={q} onInput={onChange} placeholder="Try yamf" />
+			</label>
+			<label>
+				Page{" "}
+				<input
+					name="v"
+					type="number"
+					value={v}
+					min={1}
+					onInput={onChange}
+					placeholder="1"
+				/>
+			</label>
+			<p class="url-state">
+				<code>{searchParams.size ? `?${searchParams}` : "(no parameters)"}</code>
+			</p>
 		</div>
 	);
 };

@@ -4,10 +4,7 @@ interface AsyncCounterProps extends CounterProps {
 	delay?: number;
 }
 
-export const AsyncCounter = async (props: AsyncCounterProps) => {
-	await new Promise<number | undefined>(resolve =>
-		setTimeout(resolve, props.delay ?? 2000, props.initialValue),
-	);
-
+export const AsyncCounter = async ({ delay = 2000, ...props }: AsyncCounterProps) => {
+	await new Promise<void>(resolve => setTimeout(resolve, delay));
 	return <Counter {...props} />;
 };

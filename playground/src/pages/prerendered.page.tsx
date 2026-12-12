@@ -1,6 +1,6 @@
 import { definePage, isPrerendering } from "@pajecawav/yamf";
-import { Container } from "~/components/Container";
 import { Counter } from "~/components/Counter.island";
+import { DemoPage } from "~/components/DemoPage";
 
 // components inside the render tree can ask whether this render pass belongs
 // to nitro's build-time prerenderer. (Calling hooks directly in the render
@@ -10,41 +10,42 @@ const RenderPass = () => {
 	if (isPrerendering()) {
 		return (
 			<p data-testid="render-pass">
-				prerendered at {new Date().toISOString()} — frozen into the static file, reload all
-				you want
+				prerendered at <time>{new Date().toISOString()}</time>
 			</p>
 		);
 	}
 
 	return (
 		<p data-testid="render-pass">
-			server-rendered at {new Date().toISOString()} — fresh on every request (dev mode, or a
-			route not listed in the prerender config)
+			server-rendered at <time>{new Date().toISOString()}</time>
 		</p>
 	);
 };
 
 export default definePage({
 	render: (_event, { head }) => {
-		head.push({ title: "Prerendered" });
+		head.push({ title: "Prerendering" });
 
 		return (
-			<Container>
-				<h1>Prerendered</h1>
-				<p>
-					This route is listed in <code>nitro.prerender.routes</code> (see{" "}
-					<code>vite.config.ts</code>), so <code>vite build</code> fetches it once through
-					the production SSR path and writes the response to{" "}
-					<code>.output/public/prerendered/index.html</code>. The server then serves that
-					static file instead of rendering.
-				</p>
-				<RenderPass />
-				<p>the island below hydrates on the static file just like on an SSR response:</p>
-				<Counter initialValue={42} />
-				<p>
-					<a href="/">← playground index</a>
-				</p>
-			</Container>
+			<DemoPage
+				title="Prerendering"
+				description="Nitro writes this URL to a static HTML file during the production build. Islands still hydrate when the browser opens it."
+			>
+				<section class="specimen">
+					<h2>One build, many visits</h2>
+					<RenderPass />
+					<div class="demo-row">
+						<span>
+							Try the counter, then reload. The count resets; the build timestamp
+							stays fixed.
+						</span>
+						<Counter initialValue={42} />
+					</div>
+					<p class="muted">
+						In dev mode this route renders on every request, so the timestamp changes.
+					</p>
+				</section>
+			</DemoPage>
 		);
 	},
 });
