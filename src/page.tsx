@@ -234,41 +234,57 @@ export const definePage = <P = unknown, Q = unknown>(
 				.request("/");
 		}
 
-		// hono's renderToReadableStream swallows shell-render errors: it logs
-		// them via onError and closes the stream without emitting a single
-		// chunk, and unhead's wrapStream then happily completes the template
-		// into a valid head-only HTML document. CDNs (Vercel) cache that as a
-		// successful response and serve an empty page until revalidation.
-		// Rethrowing here errors the stream instead, which surfaces as a 5xx
-		// that is never cached — with the original stack trace in the logs.
+		// Hono closes the stream on a render error unless onError rethrows.
 		const onError = (error: unknown): never => {
 			throw error;
 		};
 
-		const stream = wrapStream(
-			head,
-			renderToReadableStream(<App />, onError),
-			templateWithPayload,
-			undefined,
+		// Unhead can emit the template prefix before Hono renders any HTML.
+		// Wait for Hono's first chunk before returning a Response so the error
+		// handler can still set the HTTP status if the JSX shell fails.
+		const shellReady = Promise.withResolvers<void>();
+		const body = new TransformStream<Uint8Array, Uint8Array>(
 			{
-				// same as unhead's default flushChunk, but with CSP nonce support
-				flushChunk: () => {
-					let chunk: string;
-
-					try {
-						chunk = renderSSRHeadSuspenseChunk(head);
-					} catch {
-						return "";
-					}
-
-					if (!chunk) {
-						return "";
-					}
-
-					return `<script${scriptNonceAttr(nonce)}>window.__unhead__&&(${chunk});document.currentScript.remove()</script>`;
+				transform(chunk, controller) {
+					controller.enqueue(chunk);
+					shellReady.resolve();
+				},
+				flush() {
+					shellReady.resolve();
 				},
 			},
+			undefined,
+			{ highWaterMark: 1 },
 		);
+		void renderToReadableStream(<App />, onError)
+			.pipeTo(body.writable)
+			.catch(shellReady.reject);
+
+		const stream = wrapStream(head, body.readable, templateWithPayload, undefined, {
+			// same as unhead's default flushChunk, but with CSP nonce support
+			flushChunk: () => {
+				let chunk: string;
+
+				try {
+					chunk = renderSSRHeadSuspenseChunk(head);
+				} catch {
+					return "";
+				}
+
+				if (!chunk) {
+					return "";
+				}
+
+				return `<script${scriptNonceAttr(nonce)}>window.__unhead__&&(${chunk});document.currentScript.remove()</script>`;
+			},
+		});
+
+		try {
+			await shellReady.promise;
+		} catch (error) {
+			void stream.cancel(error).catch(() => undefined);
+			throw error;
+		}
 
 		return new Response(stream, responseInit);
 	};

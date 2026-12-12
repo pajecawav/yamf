@@ -39,8 +39,5 @@ export const safeAsync = <P extends object>(
 		}
 	};
 
-	// hono's FC type does not include Promise<Child> in its return type,
-	// but the JSX renderer awaits component results
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-	return Safe as FC<P>;
+	return Safe;
 };

@@ -4,6 +4,8 @@ SSR meta-framework on top of [Vite](https://vite.dev), [Nitro](https://nitro.bui
 
 ## Install
 
+Requires Node.js 22.22.0 or later and Hono 5. If your app uses Hono APIs directly, see the [Hono 5 migration guide](https://github.com/honojs/hono/blob/v5.0.1/docs/MIGRATION.md#v413x-to-v500).
+
 ```bash
 npm install @pajecawav/yamf hono vite
 # or
@@ -134,8 +136,8 @@ export default definePage({
 `params` and `query` accept any [standard-schema](https://standardschema.dev/) validator (zod, valibot, arktype…). Validation runs before render: invalid path params produce 404, invalid query produces 400. Validated, typed values are passed to `render`:
 
 ```tsx
-import { z } from "zod";
 import { definePage } from "@pajecawav/yamf";
+import { z } from "zod";
 
 export default definePage({
     params: z.object({ id: z.coerce.number().int() }),
@@ -282,8 +284,8 @@ Default head from `defineServerEntry` is applied first, then page-specific head 
 
 ```tsx
 // src/root/index.tsx
-import type { PropsWithChildren } from "hono/jsx";
 import { useEvent } from "@pajecawav/yamf";
+import type { PropsWithChildren } from "hono/jsx";
 import "./index.css";
 
 export default function Root({ children }: PropsWithChildren) {

@@ -14,7 +14,7 @@ test.describe("SSR", () => {
 
 	test("event.url accessible in render", async ({ page }) => {
 		await page.goto("");
-		await expect(page.getByTestId("url")).toContainText("URL: http://localhost:4321");
+		await expect(page.getByTestId("url")).toHaveText(`URL: ${page.url()}`);
 	});
 
 	test.describe("file routing", () => {
