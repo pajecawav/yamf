@@ -4,7 +4,8 @@
 
 - `definePage({ render, stream?, cache?, params?, query? })` — defines a page. Default export of `*.page.*` files.
     - `stream: true` — flush the shell early and stream Suspense boundaries.
-    - `cache: 60 | { maxAge, swr?, private? }` — sets the `Cache-Control` response header.
+    - `cache: 60 | { maxAge, swr?, private? }` — default `Cache-Control` for 200 JSX responses without an explicit cache policy or `Set-Cookie`.
+    - `render` can return JSX, a Fetch `Response`, or a Nitro `HTTPResponse`. For JSX, set `event.res.status` and `event.res.headers` before the shell is sent. Page routes support `GET` and `HEAD`.
     - `params` / `query` — [standard-schema](https://standardschema.dev/) validators; invalid params → 404, invalid query → 400; validated values are passed to `render`.
 - `safeAsync(Component, fallback?)` — wraps an async server component so a rejection after the streamed shell renders a fallback instead of an eternal loading state.
 - `useEvent()` — current `H3Event` from SSR context. For components inside the render tree / root layout.
@@ -23,12 +24,12 @@ Types: `PageHandler`, `PageRenderer<P, Q>`, `PageCacheOptions`, `IslandClientDir
 ## `@pajecawav/yamf/server`
 
 - `defineServerEntry({ head?, disableEarlyHints?, nonce? })` — creates the Nitro handler. Default export of `src/server.tsx`.
-    - `nonce: string | ((event) => string)` — CSP nonce for yamf's inline scripts (head handshake payload, streamed head patches). Note: unhead's own bootstrap script does not support a nonce in unhead 3.x.
+    - `nonce: string | ((event) => string | undefined)` — CSP nonce for the generated inline head and Suspense scripts. The application sets the corresponding CSP response header.
 - `createIsland(Component, exportName, assets)` — wraps a component as an island. Normally called by the babel transform, not directly.
 
 ## `@pajecawav/yamf/client`
 
-Side-effect import. Registers the `yamf-island` custom element via a tiny bootstrap; the full hydration runtime (hono/jsx dom, devalue, unhead client) is dynamically imported only when an island is present. Drains the unhead stream queue (`window.__unhead__`) into the client head — the server head handshake. No exports.
+Side-effect import. Registers the `yamf-island` custom element via a tiny bootstrap; the full hydration runtime (hono/jsx dom, devalue, unhead client) is dynamically imported only when an island needs hydration. Drains the unhead stream queue (`window.__unhead__`) into the client head — the server head handshake. No exports.
 
 ## Routing (wouter)
 

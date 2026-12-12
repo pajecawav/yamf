@@ -102,7 +102,7 @@ export default definePage({
 
 ### Streaming and mid-stream errors
 
-Set `stream: true` to flush the shell early and stream Suspense boundaries as they resolve (better TTFB for slow data). If an async component rejects after the shell has been sent, the streaming renderer swallows the error and the fallback would stay forever — wrap risky async components with `safeAsync` to render an error fallback instead:
+Set `stream: true` to flush the shell early and stream Suspense boundaries as they resolve. Errors before the shell reach the error handler. An uncaught rejection after the shell can interrupt the stream; wrap async components with `safeAsync` to render a fallback and let the rest of the response complete:
 
 ```tsx
 import { definePage, safeAsync } from "@pajecawav/yamf";
@@ -121,6 +121,10 @@ export default definePage({
 ```
 
 ### Caching
+
+`cache` supplies a default for successful HTML renders. An explicit `Cache-Control`
+header wins, and yamf skips the default when the page sets a cookie or returns its
+own `Response`.
 
 ```tsx
 export default definePage({
@@ -280,6 +284,11 @@ export default definePage({
 
 Default head from `defineServerEntry` is applied first, then page-specific head overrides individual fields.
 
+On pages with islands, server head entries are replayed in the browser after
+hydration starts. For a tag managed by an imperative script (for example
+`theme-color`), put its initial markup in `src/template.html` so the script
+and `useHead` do not compete over the same tag.
+
 ## Root layout
 
 ```tsx
@@ -340,12 +349,19 @@ export default defineHandler(event => {
 ```
 
 ```ts
+// vite.config.ts (inside the plugins array)
+yamf({ nitro: { errorHandler: "./src/error.ts" } });
+```
+
+```ts
 // src/error.ts
 import { defineErrorHandler } from "nitro";
 
 export default defineErrorHandler(error => {
     console.error(error);
 
-    return new Response(`${error.status} ${error.statusText}`);
+    return new Response(`${error.status} ${error.statusText ?? "Something went wrong"}`, {
+        status: error.status,
+    });
 });
 ```
