@@ -1,5 +1,6 @@
 import { definePage, useHead } from "@pajecawav/yamf";
 import { Counter } from "~/components/Counter.island";
+import { ToggleHead } from "./ToggleHead.island";
 
 const WithSeo = () => {
 	useHead({
@@ -27,6 +28,7 @@ export default definePage({
 						<Counter initialValue={7} withTitle />
 					</>
 				)}
+				{event.url.searchParams.has("toggle") && <ToggleHead />}
 			</>
 		);
 	},

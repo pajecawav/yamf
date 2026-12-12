@@ -101,6 +101,18 @@ test.describe("head handshake (client-side)", () => {
 		);
 	});
 
+	test("optional island SEO metadata is added and removed with its input", async ({ page }) => {
+		await page.goto("/seo-mid?toggle", { waitUntil: "networkidle" });
+		const toggle = page.getByRole("button", { name: "Toggle island metadata" });
+		const description = page.locator('head meta[name="description"]');
+
+		await expect(description).toHaveAttribute("content", "mid-render seo");
+		await toggle.click();
+		await expect(description).toHaveAttribute("content", "island seo");
+		await toggle.click();
+		await expect(description).toHaveAttribute("content", "mid-render seo");
+	});
+
 	test("streamed head and Suspense updates work under a nonce CSP", async ({ page }) => {
 		const res = await page.goto("/head-stream?csp");
 		expect(res?.headers()["content-security-policy"]).toContain("'nonce-e2eFixtureNonce123='");
