@@ -37,4 +37,10 @@ test.describe("island runtime loading", () => {
 		// …but the props are dead weight for a client that never hydrates
 		expect(html).not.toContain("island-props");
 	});
+
+	test("a page with only skip islands does not load the hydration runtime", async ({ page }) => {
+		await page.goto("/skip-island", { waitUntil: "networkidle" });
+		await expect(page.locator("yamf-island button")).toHaveText("9");
+		expect(await page.evaluate(() => window.__yamfHead__)).toBeUndefined();
+	});
 });

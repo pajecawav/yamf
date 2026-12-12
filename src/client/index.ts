@@ -3,8 +3,7 @@
  *
  * Defines the <yamf-island> custom element and dynamically imports the real
  * hydration runtime (hono/jsx dom renderer, devalue, unhead client) only when
- * the document actually contains an island. Pages — or whole apps — without
- * islands never pay for it.
+ * the document contains an island that needs hydration.
  */
 
 const pending: Set<HTMLElement> = new Set();
@@ -56,6 +55,11 @@ customElements.define(
 	"yamf-island",
 	class extends HTMLElement {
 		public connectedCallback() {
+			const directive = this.getAttribute("island-client");
+			if (directive === "skip" || directive === "false") {
+				return;
+			}
+
 			if (hydrate) {
 				hydrateSafely(this);
 				return;
