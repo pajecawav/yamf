@@ -2,7 +2,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
-const publicDir = fileURLToPath(new URL("../app/.output/public", import.meta.url));
+const publicDir = fileURLToPath(
+	new URL(
+		process.env.NITRO_PRESET === "vercel"
+			? "../app/.vercel/output/static"
+			: "../app/.output/public",
+		import.meta.url,
+	),
+);
 
 const readHtml = (file: string): string => {
 	const full = `${publicDir}/${file}`;
