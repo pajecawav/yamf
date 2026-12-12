@@ -192,7 +192,7 @@ importers:
         version: 1.6.4
       unhead:
         specifier: ^3.4.2
-        version: 3.4.2(esbuild@0.27.3)(rolldown@1.2.7)(vite@8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0))
+        version: 3.4.2(esbuild@0.27.3)(rolldown@1.2.7)(vite@8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0))
       wouter:
         specifier: ^3.13.0
         version: 3.13.0(react@19.2.8)
@@ -238,7 +238,7 @@ importers:
         version: 7.0.2
       vite:
         specifier: ^8.3.2
-        version: 8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
+        version: 8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
 
   e2e/app:
     dependencies:
@@ -266,7 +266,7 @@ importers:
         version: 7.0.2
       vite:
         specifier: ^8.3.0
-        version: 8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
+        version: 8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
 
   playground:
     dependencies:
@@ -294,7 +294,7 @@ importers:
         version: 7.0.2
       vite:
         specifier: ^8.3.0
-        version: 8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
+        version: 8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
 
 packages:
 
@@ -2069,8 +2069,8 @@ packages:
     resolution: {integrity: sha512-sXMwN6DMHeouPfCxkxWkKAmxphWKEenHYY5H1nIBzU3PmDsmJp6kBXJdshjVdpMZuWCmL9SH7KFRx29AylpP6g==}
     engines: {node: '>=18.12.0'}
 
-  vite@8.3.2:
-    resolution: {integrity: sha512-SQr1x6W5vVSbROg7vsyXIaxK9b0G7zsT68acdWWRmnBUsgDieLCRG+Rep9WdZgcposvv/GSnr4GUUBqB3vXq6w==}
+  vite@8.3.3:
+    resolution: {integrity: sha512-cTAldKPImjg6c+gk48U19POPn3GCBzZwpdsN8ZMEEcbpes+6/wvfqUd0C2y3qYY4wsj8PwgFwrZ/1jBPVttMSg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -3372,12 +3372,12 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  unhead@3.4.2(esbuild@0.27.3)(rolldown@1.2.7)(vite@8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)):
+  unhead@3.4.2(esbuild@0.27.3)(rolldown@1.2.7)(vite@8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)):
     dependencies:
       hookable: 6.1.1
-      unplugin: 3.3.0(esbuild@0.27.3)(rolldown@1.2.7)(vite@8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0))
+      unplugin: 3.3.0(esbuild@0.27.3)(rolldown@1.2.7)(vite@8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0))
     optionalDependencies:
-      vite: 8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
+      vite: 8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rspack/core'
@@ -3390,7 +3390,7 @@ snapshots:
 
   unicorn-magic@0.3.0: {}
 
-  unplugin@3.3.0(esbuild@0.27.3)(rolldown@1.2.7)(vite@8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)):
+  unplugin@3.3.0(esbuild@0.27.3)(rolldown@1.2.7)(vite@8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       picomatch: 4.0.7
@@ -3398,7 +3398,7 @@ snapshots:
     optionalDependencies:
       esbuild: 0.27.3
       rolldown: 1.2.7
-      vite: 8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
+      vite: 8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0)
 
   unrun@0.2.37:
     dependencies:
@@ -3411,7 +3411,7 @@ snapshots:
 
   verkit@0.4.0: {}
 
-  vite@8.3.2(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0):
+  vite@8.3.3(@types/node@26.6.4)(esbuild@0.27.3)(jiti@2.6.1)(yaml@2.9.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
