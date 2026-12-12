@@ -48,46 +48,28 @@ test.describe("wouter integration", () => {
 });
 
 test.describe("React alias — react-query", () => {
-	test("renders loading state in SSR", async ({ page }) => {
-		await page.goto("/query", { waitUntil: "domcontentloaded" });
-		await expect(page.locator("pre")).toHaveText("loading...");
+	test("renders loading state in SSR", async ({ request }) => {
+		const res = await request.get("/query");
+		expect(await res.text()).toContain("<pre>loading...</pre>");
 	});
 
 	test("fetches and displays data after hydration", async ({ page }) => {
 		await page.goto("/query", { waitUntil: "domcontentloaded" });
 
-		await page.waitForFunction(
-			() => {
-				const pre = document.querySelector("pre");
-				return pre && !pre.textContent?.includes("loading...");
-			},
-			{ timeout: 15_000 },
-		);
-		const text = await page.locator("pre").textContent();
-		expect(text).toBeTruthy();
-		expect(text).not.toContain("loading...");
+		await expect(page.locator("pre")).toHaveText('{ "name": "Local fixture" }');
 	});
 });
 
 test.describe("React alias — swr", () => {
-	test("renders loading state in SSR", async ({ page }) => {
-		await page.goto("/swr", { waitUntil: "domcontentloaded" });
-		await expect(page.locator("pre")).toHaveText("loading...");
+	test("renders loading state in SSR", async ({ request }) => {
+		const res = await request.get("/swr");
+		expect(await res.text()).toContain("<pre>loading...</pre>");
 	});
 
 	test("fetches and displays data after hydration", async ({ page }) => {
 		await page.goto("/swr", { waitUntil: "domcontentloaded" });
 
-		await page.waitForFunction(
-			() => {
-				const pre = document.querySelector("pre");
-				return pre && !pre.textContent?.includes("loading...");
-			},
-			{ timeout: 15_000 },
-		);
-		const text = await page.locator("pre").textContent();
-		expect(text).toBeTruthy();
-		expect(text).not.toContain("loading...");
+		await expect(page.locator("pre")).toHaveText('{ "name": "Local fixture" }');
 	});
 });
 

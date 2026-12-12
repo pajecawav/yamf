@@ -8,7 +8,7 @@ export const SwrDemo = ({ fallbackData }: SwrDemo) => {
 	const query = useSWRImmutable(
 		"user",
 		async () => {
-			const res = await fetch("https://jsonplaceholder.typicode.com/users/10");
+			const res = await fetch("/api/sample");
 			return res.json();
 		},
 		{ fallbackData },

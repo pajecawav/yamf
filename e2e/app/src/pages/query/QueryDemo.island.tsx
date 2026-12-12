@@ -11,7 +11,7 @@ export const QueryDemo = ({ initialData }: QueryDemoProps) => {
 		{
 			queryKey: ["user"],
 			queryFn: async () => {
-				const res = await fetch("https://jsonplaceholder.typicode.com/users/1");
+				const res = await fetch("/api/sample");
 				return res.json();
 			},
 			initialData,
