@@ -88,7 +88,9 @@ test.describe("head handshake (client-side)", () => {
 		page,
 	}) => {
 		await page.goto("/seo-mid?island");
-		await page.locator("yamf-island button").click();
+		const button = page.locator("yamf-island button");
+		await expect(button).toHaveAttribute("data-hydrated", "");
+		await button.click();
 
 		await expect(page).toHaveTitle("Counter: 8 | playground");
 		await expect(page.locator('head meta[name="description"]')).toHaveAttribute(
