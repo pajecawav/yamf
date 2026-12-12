@@ -1,18 +1,24 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { Fragment, type Child } from "hono/jsx";
-import { renderToReadableStream } from "hono/jsx/streaming";
+import { renderToReadableStream, StreamingContext } from "hono/jsx/streaming";
 import { HtmlEscapedCallbackPhase, resolveCallback } from "hono/utils/html";
 import type { EventHandlerResponse, H3Event } from "nitro/h3";
 import { HTTPError, HTTPResponse, withServerTiming } from "nitro/h3";
 import { useSeoMeta } from "unhead";
 import type { Unhead } from "unhead/server";
 import { transformHtmlTemplate } from "unhead/server";
-import { createStreamableHead, renderSSRHeadSuspenseChunk, wrapStream } from "unhead/stream/server";
-import type { ResolvableHead, ResolvableLink, UseSeoMetaInput } from "unhead/types";
+import {
+	createBootstrapScript,
+	createStreamableHead,
+	renderSSRHeadSuspenseChunk,
+	wrapStream,
+} from "unhead/stream/server";
+import type { ResolvableLink, UseSeoMetaInput } from "unhead/types";
 import { Root as RootComponent } from "virtual:yamf:root";
 import { template } from "virtual:yamf:template";
 import { Router } from "wouter";
 import { SSRContext } from "./context/ssr";
+import { awaitFirstChunk } from "./server/render-stream";
 import type { ImportAssetsResult } from "./shared/assets";
 import { YamfHead } from "./shared/head";
 
@@ -76,44 +82,18 @@ const cacheControlValue = (cache: number | PageCacheOptions): string => {
 	return parts.join(", ");
 };
 
-// resolvable head inputs may be functions — resolve them for serialization
-const unwrapEntryInput = (input: unknown): ResolvableHead => {
-	return (
-		typeof input === "function" ? (input as () => ResolvableHead)() : input
-	) as ResolvableHead;
-};
-
-const collectHeadInputs = (head: Unhead): ResolvableHead[] => {
-	const inputs: ResolvableHead[] = [];
-
-	for (const entry of head.entries.values()) {
-		inputs.push(unwrapEntryInput(entry.input));
+const headPayloadScript = (head: Unhead, nonce?: string): string => {
+	// Use Unhead's serializer so safe entries are filtered before replay. It
+	// consumes the entries, so restore them for the upcoming shell render.
+	const entries = new Map(head.entries);
+	try {
+		const patch = renderSSRHeadSuspenseChunk(head);
+		return patch ? `<script${nonce ? ` nonce="${nonce}"` : ""}>${patch}</script>` : "";
+	} finally {
+		for (const [id, entry] of entries) {
+			head.entries.set(id, entry);
+		}
 	}
-
-	return inputs;
-};
-
-const serializeHeadPayload = (inputs: ResolvableHead[]): string => {
-	return JSON.stringify(inputs)
-		.replace(/</g, "\\u003c")
-		.replace(/>/g, "\\u003e")
-		.replace(/&/g, "\\u0026");
-};
-
-const scriptNonceAttr = (nonce?: string): string => {
-	return nonce ? ` nonce="${nonce.replace(/"/g, "&quot;")}"` : "";
-};
-
-// client handshake: re-register the server head entries (titleTemplate,
-// htmlAttrs, page-level head) into the client head via the unhead stream
-// queue, so post-hydration updates keep templates and adopt SSR tags
-// instead of duplicating them
-const headPayloadScript = (inputs: ResolvableHead[], nonce?: string): string => {
-	if (!inputs.length) {
-		return "";
-	}
-
-	return `<script${scriptNonceAttr(nonce)}>window.__unhead__&&window.__unhead__.push(${serializeHeadPayload(inputs)})</script>`;
 };
 
 // injected at the start of <body>: unhead rebuilds the html/head tags and
@@ -124,11 +104,11 @@ const injectHeadPayload = (template: string, script: string): string => {
 		return template;
 	}
 
-	if (/<body[^>]*>/.test(template)) {
-		return template.replace(/<body[^>]*>/, match => `${match}${script}`);
+	if (/<body\b[^>]*>/i.test(template)) {
+		return template.replace(/<body\b[^>]*>/i, match => `${match}${script}`);
 	}
 
-	return template.replace("</head>", `</head>${script}`);
+	return template.replace(/<\/head>/i, match => `${match}${script}`);
 };
 
 const validateWithSchema = async <T,>(
@@ -157,6 +137,10 @@ export const definePage = <P = unknown, Q = unknown>(
 	options: DefinePageOptions<P, Q>,
 ): PageHandler => {
 	return async (event, { assets, head: headInit, nonce }) => {
+		if (nonce && !/^[\w+/-]+=*$/.test(nonce)) {
+			throw new Error("[yamf] Invalid CSP nonce");
+		}
+
 		const params = await validateWithSchema(
 			options.params,
 			event.context.params,
@@ -171,7 +155,7 @@ export const definePage = <P = unknown, Q = unknown>(
 			"query params",
 		);
 
-		const { head } = createStreamableHead({ init: [headInit] });
+		const { head } = createStreamableHead({ init: [headInit], nonce });
 		const seoHead = (input?: UseSeoMetaInput) => useSeoMeta(head, input);
 		seoHead(headInit?.seo);
 
@@ -189,19 +173,16 @@ export const definePage = <P = unknown, Q = unknown>(
 			return content;
 		}
 
-		// must be collected before wrapStream — it clears entries after the shell
-		const payloadScript = headPayloadScript(collectHeadInputs(head), nonce);
-
-		const templateWithPayload = injectHeadPayload(template, payloadScript);
-
 		const Root = RootComponent ?? Fragment;
 
 		const App = async () => (
-			<SSRContext value={{ head, event }}>
-				<Router ssrPath={event.url.pathname} ssrSearch={event.url.search}>
-					<Root>{content}</Root>
-				</Router>
-			</SSRContext>
+			<StreamingContext value={nonce ? { scriptNonce: nonce } : null}>
+				<SSRContext value={{ head, event }}>
+					<Router ssrPath={event.url.pathname} ssrSearch={event.url.search}>
+						<Root>{content}</Root>
+					</Router>
+				</SSRContext>
+			</StreamingContext>
 		);
 
 		const htmlResponse = (body: string | ReadableStream<Uint8Array>) => {
@@ -238,67 +219,35 @@ export const definePage = <P = unknown, Q = unknown>(
 					false,
 					{},
 				);
+				// Template markup can be owned by app scripts. Snapshot only
+				// registered head entries before the template is merged in.
+				const script = headPayloadScript(head, nonce);
+				const document = transformHtmlTemplate(
+					head,
+					template.replace("<!--ssr-outlet-->", () => html),
+				);
 				return htmlResponse(
-					transformHtmlTemplate(
-						head,
-						templateWithPayload.replace("<!--ssr-outlet-->", () => html),
+					injectHeadPayload(
+						document,
+						script && createBootstrapScript(undefined, nonce) + script,
 					),
 				);
 			});
 		}
 
-		// Hono closes the stream on a render error unless onError rethrows.
-		const onError = (error: unknown): never => {
+		const jsx = renderToReadableStream(<App />, error => {
 			throw error;
-		};
-
-		// Unhead can emit the template prefix before Hono renders any HTML.
-		// Wait for Hono's first chunk before returning a Response so the error
-		// handler can still set the HTTP status if the JSX shell fails.
-		const shellReady = Promise.withResolvers<void>();
-		const body = new TransformStream<Uint8Array, Uint8Array>(
-			{
-				transform(chunk, controller) {
-					controller.enqueue(chunk);
-					shellReady.resolve();
-				},
-				flush() {
-					shellReady.resolve();
-				},
-			},
-			undefined,
-			{ highWaterMark: 1 },
-		);
-		void renderToReadableStream(<App />, onError)
-			.pipeTo(body.writable)
-			.catch(shellReady.reject);
-
-		const stream = wrapStream(head, body.readable, templateWithPayload, undefined, {
-			// same as unhead's default flushChunk, but with CSP nonce support
-			flushChunk: () => {
-				let chunk: string;
-
-				try {
-					chunk = renderSSRHeadSuspenseChunk(head);
-				} catch {
-					return "";
-				}
-
-				if (!chunk) {
-					return "";
-				}
-
-				return `<script${scriptNonceAttr(nonce)}>window.__unhead__&&(${chunk});document.currentScript.remove()</script>`;
-			},
 		});
 
+		// Wait for both the JSX and the HTML template before committing headers.
+		const body = await awaitFirstChunk(jsx);
 		try {
-			await shellReady.promise;
+			const document = injectHeadPayload(template, headPayloadScript(head, nonce));
+			const stream = await awaitFirstChunk(wrapStream(head, body, document));
+			return htmlResponse(stream);
 		} catch (error) {
-			void stream.cancel(error).catch(() => undefined);
+			void body.cancel(error).catch(() => undefined);
 			throw error;
 		}
-
-		return htmlResponse(stream);
 	};
 };

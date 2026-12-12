@@ -53,12 +53,7 @@ export interface DefineServerEntryOptions {
 	head?: YamfHead | ((event: H3Event) => YamfHead);
 	disableEarlyHints?: boolean;
 	/**
-	 * CSP nonce for the inline scripts yamf injects (head handshake payload
-	 * and streamed head patches).
-	 *
-	 * Note: unhead's stream bootstrap script (`window.__unhead__||(…)`) does
-	 * not support a nonce in unhead 3.x — with a strict `script-src` CSP it
-	 * must be allowed separately (e.g. via a hash).
+	 * CSP nonce for the inline head and Suspense scripts generated during SSR.
 	 */
 	nonce?: string | ((event: H3Event) => string | undefined);
 }

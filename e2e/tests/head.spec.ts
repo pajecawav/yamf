@@ -1,21 +1,21 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 
-// Title must be asserted from the SSR response body, not the live DOM:
-// islands with useHead overwrite document.title right after hydration.
-const ssrTitle = async (page: Page, path: string) => {
-	const res = await page.goto(path, { waitUntil: "domcontentloaded" });
-	const html = await res!.text();
+const ssrTitle = async (request: APIRequestContext, path: string) => {
+	const res = await request.get(path);
+	const html = await res.text();
 	return html.match(/<title>(.*)<\/title>/)?.[1];
 };
 
 test.describe("head & metadata", () => {
-	test("sets page title with titleTemplate", async ({ page }) => {
-		expect(await ssrTitle(page, "")).toBe("YAMF Playground | playground");
+	test("includes synchronous component head entries in the streaming shell", async ({
+		request,
+	}) => {
+		expect(await ssrTitle(request, "/")).toBe("Counter: 7 | playground");
 	});
 
-	test("titleTemplate appends | playground to all titles", async ({ page }) => {
-		for (const path of ["", "/wouter", "/query", "/swr"]) {
-			expect(await ssrTitle(page, path)).toMatch(/\| playground$/);
+	test("titleTemplate appends | playground to all titles", async ({ request }) => {
+		for (const path of ["/", "/wouter", "/query", "/swr"]) {
+			expect(await ssrTitle(request, path)).toMatch(/\| playground$/);
 		}
 	});
 
@@ -52,9 +52,9 @@ test.describe("head & metadata", () => {
 		await expect(page.locator('head script[type="module"]')).toHaveCount(1);
 	});
 
-	test("page-specific title overrides server entry default", async ({ page }) => {
-		expect(await ssrTitle(page, "")).toContain("YAMF Playground");
-		expect(await ssrTitle(page, "/wouter")).toContain("testtest");
+	test("page-specific title overrides server entry default", async ({ request }) => {
+		expect(await ssrTitle(request, "/seo-mid")).toBe("SEO mid | playground");
+		expect(await ssrTitle(request, "/wouter")).toBe("testtest | playground");
 	});
 
 	test("head tags are inside <head>", async ({ page }) => {
@@ -68,9 +68,8 @@ test.describe("head handshake (client-side)", () => {
 	test("client-side title updates keep titleTemplate", async ({ page }) => {
 		await page.goto("", { waitUntil: "networkidle" });
 
-		// the withTitle island overwrites the title on hydration; the server
-		// entry titleTemplate ("%s | playground") must survive that update
-		await expect(page).toHaveTitle("Counter: 7 | playground");
+		await page.locator("yamf-island button").last().click();
+		await expect(page).toHaveTitle("Counter: 8 | playground");
 	});
 
 	test("streamed head patches are applied on the client", async ({ page }) => {
@@ -79,6 +78,37 @@ test.describe("head handshake (client-side)", () => {
 		// the async island pushes its title via a streamed patch script after
 		// the shell; the client head must drain the patch queue and apply it
 		await expect(page).toHaveTitle("Counter: 30 | playground");
+		await expect(page.locator('head meta[name="fixture-stream"]')).toHaveAttribute(
+			"content",
+			"server boundary resolved",
+		);
+	});
+
+	test("buffered pages preserve registered head entries and script-owned tags", async ({
+		page,
+	}) => {
+		await page.goto("/seo-mid?island");
+		await page.locator("yamf-island button").click();
+
+		await expect(page).toHaveTitle("Counter: 8 | playground");
+		await expect(page.locator('head meta[name="description"]')).toHaveAttribute(
+			"content",
+			"mid-render seo",
+		);
+		await expect(page.locator('head meta[name="theme-color"]')).toHaveAttribute(
+			"content",
+			"#18181b",
+		);
+	});
+
+	test("streamed head and Suspense updates work under a nonce CSP", async ({ page }) => {
+		const res = await page.goto("/head-stream?csp");
+		expect(res?.headers()["content-security-policy"]).toContain("'nonce-e2eFixtureNonce123='");
+		await expect(page.getByTestId("server-metadata")).toBeVisible();
+		await expect(page.locator('head meta[name="fixture-stream"]')).toHaveAttribute(
+			"content",
+			"server boundary resolved",
+		);
 	});
 
 	test("useHead does not accumulate entries on re-renders", async ({ page }) => {

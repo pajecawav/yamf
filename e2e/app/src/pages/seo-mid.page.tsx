@@ -1,4 +1,5 @@
 import { definePage, useHead } from "@pajecawav/yamf";
+import { Counter } from "~/components/Counter.island";
 
 const WithSeo = () => {
 	useHead({
@@ -12,7 +13,21 @@ const WithSeo = () => {
 };
 
 export default definePage({
-	render: () => {
-		return <WithSeo />;
+	render: event => {
+		return (
+			<>
+				<WithSeo />
+				{event.url.searchParams.has("island") && (
+					<>
+						<script
+							dangerouslySetInnerHTML={{
+								__html: `document.querySelector('meta[name="theme-color"]').content = '#18181b';`,
+							}}
+						/>
+						<Counter initialValue={7} withTitle />
+					</>
+				)}
+			</>
+		);
 	},
 });

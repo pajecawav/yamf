@@ -1,15 +1,10 @@
 import { createHead } from "unhead/client";
 import type { ClientUnhead } from "unhead/client";
-import type { ResolvableHead } from "unhead/types";
-
-interface StreamQueue {
-	_q?: unknown[][];
-	push?: (batch: unknown[]) => void;
-}
+import { attachStreamHead, type StreamingGlobal } from "unhead/stream/client";
 
 declare global {
 	interface Window {
-		__unhead__?: StreamQueue;
+		__unhead__?: StreamingGlobal;
 		__yamfHead__?: ClientUnhead;
 	}
 }
@@ -30,25 +25,9 @@ export const ensureClientHead = (): ClientUnhead => {
 
 	const head = createHead();
 
-	const drain = (batch: unknown[]): void => {
-		for (const input of batch) {
-			head.push(input as ResolvableHead);
-		}
-	};
-
-	// inline scripts (the handshake payload and streamed suspense patches)
-	// queue into window.__unhead__ while the document parses; drain them into
-	// the client head
-	const queue = window.__unhead__?._q;
-
-	if (queue) {
-		for (const batch of queue) {
-			drain(batch);
-		}
+	if (window.__unhead__) {
+		attachStreamHead(window.__unhead__, head);
 	}
-
-	// keep late patches (a stream that is still open) working
-	window.__unhead__ = { push: drain };
 
 	window.__yamfHead__ = head;
 
