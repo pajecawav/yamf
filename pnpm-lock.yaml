@@ -168,7 +168,7 @@ importers:
     dependencies:
       '@hono/react-compat':
         specifier: ^0.0.3
-        version: 0.0.3(hono@4.13.12)
+        version: 0.0.3(hono@5.0.1)
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
@@ -210,8 +210,8 @@ importers:
         specifier: ^10.1.0
         version: 10.1.0
       hono:
-        specifier: ^4.13.12
-        version: 4.13.12
+        specifier: ^5.0.1
+        version: 5.0.1
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -256,8 +256,8 @@ importers:
         specifier: ^26.6.2
         version: 26.6.4
       hono:
-        specifier: ^4.13.9
-        version: 4.13.12
+        specifier: ^5.0.1
+        version: 5.0.1
       tinyglobby:
         specifier: ^0.2.17
         version: 0.2.17
@@ -284,8 +284,8 @@ importers:
         specifier: ^26.6.2
         version: 26.6.4
       hono:
-        specifier: ^4.13.9
-        version: 4.13.12
+        specifier: ^5.0.1
+        version: 5.0.1
       tinyglobby:
         specifier: ^0.2.17
         version: 0.2.17
@@ -1571,9 +1571,9 @@ packages:
       ocache:
         optional: true
 
-  hono@4.13.12:
-    resolution: {integrity: sha512-6E2QDAc9Ick9Sq77ZrGS/dk2WUYni91aufTw6LJKpV7w8kW5/GxVUc650FOADOmlwg3K+f7Pun6XlV+pYmW6gw==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.1:
+    resolution: {integrity: sha512-siurwv4W+0FS3eK2HSrvq01HB3HPC4dQCKtjiKVArZfCFgZldKjAqjrSJwjGTFY3oDjOrholT29hcV/VzMiiWw==}
+    engines: {node: '>=22.12.0'}
 
   hookable@6.1.1:
     resolution: {integrity: sha512-U9LYDy1CwhMCnprUfeAZWZGByVbhd54hwepegYTK7Pi5NvqEj63ifz5z+xukznehT7i6NIZRu89Ay1AZmRsLEQ==}
@@ -2303,9 +2303,9 @@ snapshots:
   '@esbuild/win32-x64@0.27.3':
     optional: true
 
-  '@hono/react-compat@0.0.3(hono@4.13.12)':
+  '@hono/react-compat@0.0.3(hono@5.0.1)':
     dependencies:
-      hono: 4.13.12
+      hono: 5.0.1
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -2957,7 +2957,7 @@ snapshots:
       crossws: 0.4.12(srvx@1.0.3)
       ocache: 0.3.0
 
-  hono@4.13.12: {}
+  hono@5.0.1: {}
 
   hookable@6.1.1: {}
 
