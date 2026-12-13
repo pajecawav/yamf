@@ -1,5 +1,5 @@
 import { useHead, type IslandProps } from "@pajecawav/yamf";
-import { useState } from "hono/jsx";
+import { useEffect, useState } from "hono/jsx";
 import styles from "./Counter.module.css";
 
 export interface CounterProps extends IslandProps {
@@ -9,11 +9,18 @@ export interface CounterProps extends IslandProps {
 
 export const Counter = (props: CounterProps) => {
 	const [value, setValue] = useState(props.initialValue ?? 0);
+	const [hydrated, setHydrated] = useState(false);
+
+	useEffect(() => setHydrated(true), []);
 
 	useHead(props.withTitle ? { title: `Counter: ${value}` } : undefined);
 
 	return (
-		<button class={styles.counter} onClick={() => setValue(value + 1)}>
+		<button
+			class={styles.counter}
+			data-hydrated={hydrated ? "" : undefined}
+			onClick={() => setValue(value + 1)}
+		>
 			{value}
 		</button>
 	);
